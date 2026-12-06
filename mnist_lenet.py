@@ -1,14 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-MNIST + LeNet-5(sigmoid) —— 用户原始代码的可运行版本
-
-相对原代码只做了 4 处必要适配/修正（其余网络结构、超参、训练流程保持原样）：
-  1) matplotlib 使用 Agg 后端并把 plt.show() 改为保存图片，便于在无界面环境查看结果；
-  2) 增加随机种子与计时、参数量、最佳/最终准确率等运行信息；
-  3) 测试 loss 用 len(testloader) 平均，避免依赖循环残留变量 batch_idx；
-  4) 特征图可视化：同时输出「原代码逻辑」与「与 forward 一致的修正逻辑」两行做对照。
-     原代码注释掉了 conv1 之后的 avg_pool2d，导致 conv2 输入是 28x28 而不是网络真实的
-     14x14，最终 conv2 特征图是 12x12 而不是注释里写的 5x5。
+MNIST + LeNet-5(sigmoid)
 
 用法: python mnist_lenet.py
 """
@@ -30,7 +22,7 @@ os.chdir(ROOT)
 OUT_DIR = os.path.join(ROOT, 'outputs')
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# ============ 超参数与数据加载 ============
+# 超参数与数据加载
 batch_size = 512
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 torch.manual_seed(42)
@@ -52,7 +44,7 @@ testloader = torch.utils.data.DataLoader(
     batch_size=batch_size, shuffle=True)
 
 
-# ============ 网络结构（与原代码一致） ============
+# 网络结构
 class Net(nn.Module):
     def __init__(self):
         super(Net, self).__init__()
@@ -84,7 +76,7 @@ print(model)
 print('trainable params:', sum(p.numel() for p in model.parameters()))
 
 
-# ============ 训练与测试 ============
+# 训练与测试
 epochs = 30
 accs, losses = [], []
 t0 = time.time()
@@ -122,19 +114,19 @@ print('best  acc: {:.4f} @ epoch {}'.format(max(accs), int(np.argmax(accs))))
 print('final acc: {:.4f}  final loss: {:.4f}'.format(accs[-1], losses[-1]))
 
 
-# ============ 特征图可视化 ============
-# x 是测试循环最后一个 batch（与原代码一致），已在 device 上
+# 特征图可视化
+# x 是测试循环最后一个 batch，已在 device 上
 model.eval()
 with torch.no_grad():
     logits = model(x)
     preds = logits.argmax(dim=1)
 
-    # --- 原代码逻辑：conv1 之后没有池化就送进 conv2 ---
+    # conv1 之后没有池化就送进 conv2
     feature1 = torch.sigmoid(model.conv1(x))                 # (B, 6, 28, 28)
     feature2 = torch.sigmoid(model.conv2(feature1))          # (B, 16, 24, 24)
     feature2_orig = F.avg_pool2d(feature2, 2, 2)             # (B, 16, 12, 12)
 
-    # --- 修正逻辑：严格复现 forward 中的 conv1->sigmoid->pool->conv2->sigmoid->pool ---
+ 
     f1_fixed = torch.sigmoid(model.conv1(x))                 # (B, 6, 28, 28)
     p1 = F.avg_pool2d(f1_fixed, 2, 2)                        # (B, 6, 14, 14)
     f2_raw = torch.sigmoid(model.conv2(p1))                  # (B, 16, 10, 10)
@@ -176,7 +168,7 @@ plt.tight_layout(rect=[0.08, 0, 1, 0.96])
 fig.savefig(os.path.join(OUT_DIR, 'feature_maps.png'), dpi=150)
 plt.close(fig)
 
-# ============ 训练曲线 ============
+# 训练曲线
 fig, ax = plt.subplots(1, 2, figsize=(11, 4))
 ax[0].plot(range(1, epochs + 1), losses, marker='o', ms=3, color='#d62728')
 ax[0].set_xlabel('epoch'); ax[0].set_ylabel('test loss'); ax[0].set_title('Test cross-entropy')
